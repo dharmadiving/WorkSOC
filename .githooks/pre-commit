@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+root="$(git rev-parse --show-toplevel)"
+if command -v python3 >/dev/null 2>&1; then
+  exec python3 "$root/security/git_guard.py" staged
+elif command -v python >/dev/null 2>&1; then
+  exec python "$root/security/git_guard.py" staged
+else
+  echo "Git guard requires Python 3; refusing to continue." >&2
+  exit 1
+fi

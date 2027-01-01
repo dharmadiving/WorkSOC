@@ -1,0 +1,30 @@
+name: Repository secret guard
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  repository-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Synthetic guard tests
+        run: python3 security/test_git_guard.py security/git_guard.py
+      - name: Inspect commits
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+              event=json.load(f)
+          base=(event.get("pull_request") or {}).get("base", {}).get("sha") or event.get("before") or "0"*40
+          head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          result=subprocess.run([sys.executable,"security/git_guard.py","push"],input=f"refs/heads/head {head} refs/heads/main {base}\n",text=True)
+          sys.exit(result.returncode)
+          PY
